@@ -1,9 +1,9 @@
-// Checks the trend arrow picked for a count. Run: npm test
+// Checks the trend arrow picked for a count. Run: node --test ".github/test/*.test.mjs"
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import "./raycast-stub.mjs";
 
-const { byPlayers, countTooltip, trendAccessory } = await import("../src/steam.ts");
+const { byPlayers, countTooltip, trendAccessory } = await import("../../src/steam.ts");
 
 // One reading per 10 minutes, the newest now.
 const history = (counts) => counts.map((c, i) => [Date.now() - (counts.length - i) * 600_000, c]);
