@@ -1,9 +1,9 @@
-// Checks which saved readings the background job keeps and deletes. Run: npm test
+// Checks which saved readings the background job keeps and deletes. Run: node --test ".github/test/*.test.mjs"
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import "./raycast-stub.mjs";
 
-const { default: RecordCounts } = await import("../src/record-counts.ts");
+const { default: RecordCounts } = await import("../../src/record-counts.ts");
 const hoursAgo = (hours) => JSON.stringify([[Date.now() - hours * 3_600_000, 100]]);
 const readings = (id) => JSON.parse(globalThis.stored[`history-${id}`]);
 

@@ -1,3 +1,4 @@
+// These tests live in .github because `ray publish` leaves that folder out of the Store copy.
 // @raycast/api only loads inside Raycast, so tests get a stand-in whose LocalStorage is globalThis.stored.
 import { registerHooks } from "node:module";
 

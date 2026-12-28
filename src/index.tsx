@@ -1,10 +1,12 @@
 import { Action, ActionPanel, Color, Icon, Keyboard, List, LocalStorage } from "@raycast/api";
-import { useFetch } from "@raycast/utils";
+import { showFailureToast, useFetch } from "@raycast/utils";
 import { useEffect, useState } from "react";
 import {
+  changeGames,
   countTooltip,
   History,
   historyKey,
+  noCountTooltip,
   playersUrl,
   PlayersResponse,
   steamDbUrl,
@@ -14,9 +16,8 @@ import {
 
 type SearchResponse = { items: (StoreItem & { type: string })[] };
 
-// A game list kept in LocalStorage (the widget reads it too). Updates show at once and always start
-// from the latest list, so quick pin/unpin presses don't undo each other. Changes wait until the
-// stored list has loaded, so they never overwrite it with an empty one.
+// A game list kept in LocalStorage (the widget reads it too). A change shows once it is
+// saved, so the list never differs from what the widget and the next launch read.
 function useStoredGames(key: string) {
   const [games, setGames] = useState<StoreItem[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -26,14 +27,8 @@ function useStoredGames(key: string) {
       setLoaded(true);
     });
   }, []);
-  const update = (change: (games: StoreItem[]) => StoreItem[]) => {
-    if (!loaded) return;
-    setGames((prev) => {
-      const next = change(prev);
-      LocalStorage.setItem(key, JSON.stringify(next));
-      return next;
-    });
-  };
+  const update = (change: (games: StoreItem[]) => StoreItem[]) =>
+    changeGames(key, change).then(setGames, (error) => showFailureToast(error, { title: "Couldn't save your games" }));
   return [games, update, loaded] as const;
 }
 
@@ -77,7 +72,7 @@ function GameItem({
             }
           : isLoading
             ? { icon: Icon.CircleProgress, tooltip: "Loading" }
-            : { text: "n/a" },
+            : { text: "n/a", tooltip: noCountTooltip },
       ]}
       actions={
         <ActionPanel>
@@ -131,6 +126,12 @@ export default function Command() {
   useEffect(() => {
     LocalStorage.allItems<Record<string, string>>().then(setStored);
   }, []);
+  // playersUrl changes every minute, but only a render picks that up, so an open list re-renders each minute.
+  const [, setMinute] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setMinute((n) => n + 1), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   const isPinned = (game: StoreItem) => pinned.some((p) => p.id === game.id);
   // Swaps a pinned game with its neighbour; the widget shows pins in this order unless set to most players first.
   const movePin = (game: StoreItem, by: -1 | 1) =>
@@ -167,7 +168,7 @@ export default function Command() {
     />
   );
   const searching = query.trim().length > 1;
-  const { data, isLoading } = useFetch<SearchResponse>(
+  const { data, isLoading, error } = useFetch<SearchResponse>(
     `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(query)}&cc=us&l=en`,
     { execute: searching, keepPreviousData: true },
   );
@@ -194,7 +195,13 @@ export default function Command() {
       throttle
     >
       {/* Rows wait for the readings, so arrows don't flash "no readings" first. */}
-      {!stored ? null : searching ? (
+      {!stored ? null : searching && error && results.length === 0 ? (
+        <List.EmptyView
+          icon={Icon.Warning}
+          title="Couldn't search Steam"
+          description="Check your internet connection and try again."
+        />
+      ) : searching ? (
         results.map(item)
       ) : (
         <>

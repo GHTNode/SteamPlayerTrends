@@ -17,6 +17,7 @@ import {
   fetchCount,
   History,
   historyKey,
+  noCountTooltip,
   steamDbUrl,
   StoreItem,
   trendAccessory,
@@ -44,7 +45,7 @@ async function loadPinnedGames() {
   const json = await readPinned();
   const pins: StoreItem[] = JSON.parse(json);
   // Most players first needs the count of every pin before it can pick 3.
-  const mostPlayers = getPreferenceValues<{ order: string }>().order === "players";
+  const mostPlayers = getPreferenceValues<Preferences.Widgets.PinnedGames>().order === "players";
   const games = await Promise.all((mostPlayers ? pins : pins.slice(0, 3)).map(loadGame));
   if (mostPlayers) games.sort(byPlayers);
   return { json, games: games.slice(0, 3), loadedAt: Date.now() };
@@ -60,7 +61,7 @@ const configureAction = (
 );
 
 export default function PinnedGames() {
-  const { data, isLoading, revalidate } = usePromise(loadPinnedGames);
+  const { data, isLoading, error, revalidate } = usePromise(loadPinnedGames);
 
   // Raycast keeps a visible widget running instead of reloading it, so check every second
   // whether the search command changed the pins, and reload when it did or the counts are a minute old.
@@ -93,7 +94,7 @@ export default function PinnedGames() {
             ...(trend ? [{ icon: trend.icon, tooltip: trend.tooltip }] : []),
             // Widget accessories have no tag background, so the count gets the arrow's colour as text colour.
             count === undefined
-              ? { text: "n/a" }
+              ? { text: "n/a", tooltip: noCountTooltip }
               : {
                   text: { value: `${count.toLocaleString()} players`, color: trend?.color },
                   tooltip,
@@ -107,7 +108,11 @@ export default function PinnedGames() {
           }
         />
       ))}
-      <Widget.EmptyState title="No pinned games" subtitle="Pin one from the actions menu in Steam Player Trends" />
+      {error ? (
+        <Widget.EmptyState title="Couldn't load your pinned games" subtitle={error.message} />
+      ) : (
+        <Widget.EmptyState title="No pinned games" subtitle="Pin one from the actions menu in Steam Player Trends" />
+      )}
     </Widget.List>
   );
 }

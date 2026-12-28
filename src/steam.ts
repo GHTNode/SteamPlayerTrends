@@ -1,12 +1,28 @@
 import { Color, LocalStorage } from "@raycast/api";
 
 export type StoreItem = { id: number; name: string; tiny_image: string };
+
+// Changes a game list kept in LocalStorage and returns the saved result; rejects when saving fails.
+// Changes run one at a time and start from the saved list, so quick pin/unpin presses don't undo each other.
+let lastChange: Promise<unknown> = Promise.resolve();
+export function changeGames(key: string, change: (games: StoreItem[]) => StoreItem[]): Promise<StoreItem[]> {
+  const result = lastChange.then(async () => {
+    const next = change(JSON.parse((await LocalStorage.getItem<string>(key)) ?? "[]"));
+    await LocalStorage.setItem(key, JSON.stringify(next));
+    return next;
+  });
+  lastChange = result.catch(() => {});
+  return result;
+}
+
 export type PlayersResponse = { response: { player_count?: number } };
 
 // Steam caches this answer for 15 minutes per address; `t` (the current minute) gets past it at most once a minute.
 // A per-call timestamp would change useFetch's URL on every render and refetch forever.
 export const playersUrl = (appid: number) =>
   `https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid=${appid}&t=${Math.floor(Date.now() / 60_000)}`;
+
+export const noCountTooltip = "Steam has no player count for this, or couldn't be reached";
 
 // Undefined when Steam answers with an error, as it does for apps without player stats; throws when offline.
 export async function fetchCount(appid: number) {
