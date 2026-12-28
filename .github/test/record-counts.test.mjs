@@ -43,3 +43,17 @@ test("a game that fails or has no count saves nothing and does not stop the othe
   assert.deepEqual(Object.keys(globalThis.stored), ["pinned-games", "history-4"]);
   assert.equal(readings(4)[0][1], 7);
 });
+
+test("failures are reported when run by hand, not in the background; a game without stats is no failure", async () => {
+  globalThis.fetch = async (url) =>
+    new URL(url).searchParams.get("appid") === "1"
+      ? new Response("", { status: 429 })
+      : Response.json({ response: { result: 42 } }, { status: 404 });
+  globalThis.stored = { "pinned-games": JSON.stringify([{ id: 1 }, { id: 2 }]) };
+  globalThis.launchType = "background";
+  await RecordCounts();
+  assert.deepEqual(globalThis.toasts, []);
+  globalThis.launchType = "userInitiated";
+  await RecordCounts();
+  assert.deepEqual(globalThis.toasts, ["Couldn't save 1 of 2 games: Steam answered with error 429"]);
+});
