@@ -73,7 +73,8 @@ export function trendAccessory(count: number | undefined, history: History | und
   if (recent.length === 0)
     return {
       icon: "trend-same.svg",
-      tooltip: "No readings yet. Pinned and recent games are saved every 10 minutes once Record Player Counts is on",
+      tooltip:
+        "No readings in the last 48 hours. Pinned and recent games are saved every 10 minutes once Record Player Counts is on",
       color: Color.SecondaryText,
     };
   const avg = recent.reduce((sum, [, c]) => sum + c, 0) / recent.length;
