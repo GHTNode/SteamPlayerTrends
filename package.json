@@ -4,7 +4,7 @@
   "title": "Steam Player Trends",
   "description": "Search a Steam game and see how many players it has right now and how that compares with the last 48 hours.",
   "icon": "extension-icon.png",
-  "author": "ido_pavel",
+  "author": "TNode",
   "platforms": [
     "macOS",
     "Windows"
