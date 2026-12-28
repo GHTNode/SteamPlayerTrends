@@ -34,7 +34,7 @@ A [Raycast](https://raycast.com) extension for macOS and Windows.
 | :---------------------------------------------------: | :-------------------------------------- |
 |         ![Green up arrow](media/trend-up.svg)         | Above the 48-hour average               |
 |        ![Red down arrow](media/trend-down.svg)        | Below the 48-hour average               |
-|          ![Grey dash](media/trend-same.svg)           | About average, or no readings saved yet |
+|          ![Gray dash](media/trend-same.svg)           | About average, or no readings saved yet |
 |   ![Gold arrow up to a line](media/trend-peak.svg)    | Near or above the 48-hour peak          |
 | ![Dark red arrow down to a line](media/trend-low.svg) | Near or below the 48-hour low           |
 
