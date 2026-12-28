@@ -1,9 +1,17 @@
 import { Action, ActionPanel, Color, Icon, Keyboard, List, LocalStorage } from "@raycast/api";
 import { useFetch } from "@raycast/utils";
 import { useEffect, useState } from "react";
-import { countTooltip, History, historyKey, playersUrl, PlayersResponse, steamDbUrl, trendAccessory } from "./steam";
+import {
+  countTooltip,
+  History,
+  historyKey,
+  playersUrl,
+  PlayersResponse,
+  steamDbUrl,
+  StoreItem,
+  trendAccessory,
+} from "./steam";
 
-type StoreItem = { id: number; name: string; tiny_image: string };
 type SearchResponse = { items: (StoreItem & { type: string })[] };
 
 // A game list kept in LocalStorage (the widget reads it too). Updates show at once and always start
@@ -49,7 +57,8 @@ function GameItem({
   const { data, isLoading } = useFetch<PlayersResponse>(
     playersUrl(game.id),
     // Steam answers with an error for apps without player stats (DLC, soundtracks); the list shows "n/a" instead.
-    { onError: () => {} },
+    // The URL changes every minute; keeping the old count stops the rows from flashing to a spinner.
+    { onError: () => {}, keepPreviousData: true },
   );
   const count = data?.response?.player_count;
   const trend = trendAccessory(count, history);
@@ -61,13 +70,13 @@ function GameItem({
       icon={game.tiny_image}
       accessories={[
         ...(trend ? [{ icon: trend.icon, tooltip: trend.tooltip }] : []),
-        isLoading
-          ? { icon: Icon.CircleProgress, tooltip: "Loading" }
-          : count !== undefined
-            ? {
-                tag: { value: count.toLocaleString(), color: trend?.color ?? Color.Green },
-                tooltip: countTooltip(history),
-              }
+        count !== undefined
+          ? {
+              tag: { value: count.toLocaleString(), color: trend?.color ?? Color.Green },
+              tooltip: countTooltip(history),
+            }
+          : isLoading
+            ? { icon: Icon.CircleProgress, tooltip: "Loading" }
             : { text: "n/a" },
       ]}
       actions={
@@ -116,7 +125,6 @@ export default function Command() {
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [recent, updateRecent, recentLoaded] = useStoredGames("recent-games");
-  // Pinned games show first in the widget, before recent searches.
   const [pinned, updatePinned, pinnedLoaded] = useStoredGames("pinned-games");
   // Saved readings of every game (from Record Player Counts), read once for the 48h trend arrows.
   const [stored, setStored] = useState<Record<string, string>>();
@@ -124,7 +132,7 @@ export default function Command() {
     LocalStorage.allItems<Record<string, string>>().then(setStored);
   }, []);
   const isPinned = (game: StoreItem) => pinned.some((p) => p.id === game.id);
-  // Swaps a pinned game with its neighbour; the widget shows pins in this order.
+  // Swaps a pinned game with its neighbour; the widget shows pins in this order unless set to most players first.
   const movePin = (game: StoreItem, by: -1 | 1) =>
     updatePinned((list) => {
       const i = list.findIndex((p) => p.id === game.id);
@@ -190,7 +198,9 @@ export default function Command() {
         results.map(item)
       ) : (
         <>
-          <List.Section title="Pinned to Widget">{pinned.map(item)}</List.Section>
+          <List.Section title="Pinned to Widget" subtitle="The widget shows 3; choose the order in its settings">
+            {pinned.map(item)}
+          </List.Section>
           <List.Section title="Recent Searches">{recent.filter((g) => !isPinned(g)).map(item)}</List.Section>
         </>
       )}

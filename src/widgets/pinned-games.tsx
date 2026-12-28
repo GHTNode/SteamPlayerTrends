@@ -1,38 +1,37 @@
-import { Action, ActionPanel, Icon, launchCommand, LaunchType, LocalStorage, Widget } from "@raycast/api";
+import {
+  Action,
+  ActionPanel,
+  getPreferenceValues,
+  Icon,
+  launchCommand,
+  LaunchType,
+  LocalStorage,
+  Widget,
+} from "@raycast/api";
 import { usePromise } from "@raycast/utils";
 import { useEffect } from "react";
 import {
+  byPlayers,
   communityIconUrl,
-  historyKey,
   countTooltip,
-  playersUrl,
-  PlayersResponse,
+  fetchCount,
+  History,
+  historyKey,
   steamDbUrl,
+  StoreItem,
   trendAccessory,
 } from "../steam";
 
-type RecentGame = { id: number; name: string; tiny_image: string };
-
-async function loadGame(game: RecentGame) {
-  // Any failure (offline, a non-JSON page from Steam, bad saved data) shows "n/a" instead of
+async function loadGame(game: StoreItem) {
+  // Any failure (offline, a non-JSON page from Steam, bad saved data) leaves its part empty instead of
   // failing the whole load, which would stop the widget from ever reloading.
-  try {
-    return await loadGameUnsafe(game);
-  } catch {
-    return { game, count: undefined, icon: undefined, trend: undefined, tooltip: undefined };
-  }
-}
-
-async function loadGameUnsafe(game: RecentGame) {
-  const [res, icon, saved] = await Promise.all([
-    // Offline counts as "n/a"; the widget tries again on its one-minute reload.
-    fetch(playersUrl(game.id)).catch(() => undefined),
+  const [count, icon, history] = await Promise.all([
+    fetchCount(game.id).catch(() => undefined),
     communityIconUrl(game.id).catch(() => undefined),
-    LocalStorage.getItem<string>(historyKey(game.id)),
+    LocalStorage.getItem<string>(historyKey(game.id))
+      .then((saved) => (saved ? (JSON.parse(saved) as History) : undefined))
+      .catch(() => undefined),
   ]);
-  // Steam answers with an error for apps without player stats; show "n/a" for those.
-  const count = res?.ok ? ((await res.json()) as PlayersResponse).response.player_count : undefined;
-  const history = saved ? JSON.parse(saved) : undefined;
   return { game, count, icon, trend: trendAccessory(count, history), tooltip: countTooltip(history) };
 }
 
@@ -43,11 +42,15 @@ const readPinned = async () => (await LocalStorage.getItem<string>("pinned-games
 // so the widget can tell when the pins change.
 async function loadPinnedGames() {
   const json = await readPinned();
-  const games = await Promise.all((JSON.parse(json) as RecentGame[]).slice(0, 3).map(loadGame));
-  return { json, games, loadedAt: Date.now() };
+  const pins: StoreItem[] = JSON.parse(json);
+  // Most players first needs the count of every pin before it can pick 3.
+  const mostPlayers = getPreferenceValues<{ order: string }>().order === "players";
+  const games = await Promise.all((mostPlayers ? pins : pins.slice(0, 3)).map(loadGame));
+  if (mostPlayers) games.sort(byPlayers);
+  return { json, games: games.slice(0, 3), loadedAt: Date.now() };
 }
 
-// Opens the search command, where pins can be added, removed and reordered with Ctrl+K.
+// Opens the search command, where pins can be added, removed and reordered.
 const configureAction = (
   <Action
     title="Configure"
@@ -104,7 +107,7 @@ export default function PinnedGames() {
           }
         />
       ))}
-      <Widget.EmptyState title="No pinned games" subtitle="Pin one with Ctrl+K in Steam Player Trends" />
+      <Widget.EmptyState title="No pinned games" subtitle="Pin one from the actions menu in Steam Player Trends" />
     </Widget.List>
   );
 }
