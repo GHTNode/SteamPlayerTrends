@@ -29,3 +29,17 @@ test("only old readings of games no longer pinned or recent are deleted", async 
   assert.equal(readings(4).length, 1);
   assert.equal(globalThis.stored["icon-3"], "kept");
 });
+
+test("a game that fails or has no count saves nothing and does not stop the others", async () => {
+  globalThis.fetch = async (url) => {
+    const id = new URL(url).searchParams.get("appid");
+    if (id === "1") throw new Error("offline");
+    if (id === "2") return Response.json({ response: { result: 42 } }, { status: 404 });
+    if (id === "3") return Response.json({ response: {} });
+    return Response.json({ response: { player_count: 7 } });
+  };
+  globalThis.stored = { "pinned-games": JSON.stringify([1, 2, 3, 4].map((id) => ({ id }))) };
+  await RecordCounts();
+  assert.deepEqual(Object.keys(globalThis.stored), ["pinned-games", "history-4"]);
+  assert.equal(readings(4)[0][1], 7);
+});

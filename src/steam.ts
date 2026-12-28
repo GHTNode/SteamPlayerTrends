@@ -1,11 +1,21 @@
 import { Color, LocalStorage } from "@raycast/api";
 
+export type StoreItem = { id: number; name: string; tiny_image: string };
 export type PlayersResponse = { response: { player_count?: number } };
 
 // Steam caches this answer for 15 minutes per address; `t` (the current minute) gets past it at most once a minute.
 // A per-call timestamp would change useFetch's URL on every render and refetch forever.
 export const playersUrl = (appid: number) =>
   `https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid=${appid}&t=${Math.floor(Date.now() / 60_000)}`;
+
+// Undefined when Steam answers with an error, as it does for apps without player stats; throws when offline.
+export async function fetchCount(appid: number) {
+  const res = await fetch(playersUrl(appid));
+  return res.ok ? ((await res.json()) as PlayersResponse).response.player_count : undefined;
+}
+
+// Sorts the most played game first and games without a count last.
+export const byPlayers = (a: { count?: number }, b: { count?: number }) => (b.count ?? -1) - (a.count ?? -1);
 
 export const steamDbUrl = (appid: number) => `https://steamdb.info/app/${appid}/charts/`;
 
@@ -37,13 +47,14 @@ export const historyKey = (appid: number) => `history-${appid}`;
 const last48h = (history: History | undefined) =>
   (history ?? []).filter(([time]) => time >= Date.now() - 48 * 3_600_000);
 const highest = (readings: History) => readings.reduce((a, b) => (b[1] > a[1] ? b : a));
-const at = (time: number) => new Date(time).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const at = (time: number) =>
+  new Date(time).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
 
 // How far back the readings go, e.g. "48h", or less while they are still building up.
 const span = (readings: History) => `${Math.max(1, Math.round((Date.now() - readings[0][0]) / 3_600_000))}h`;
 const peakText = (readings: History) => {
   const [time, peak] = highest(readings);
-  return `${span(readings)} peak: ${peak.toLocaleString()} (at ${at(time)})`;
+  return `Highest saved in ${span(readings)}: ${peak.toLocaleString()} (at ${at(time)})`;
 };
 
 // Hover text of the count; the peak is left out with too few readings (same minimum as the peak arrow).
@@ -62,7 +73,7 @@ export function trendAccessory(count: number | undefined, history: History | und
   if (recent.length === 0)
     return {
       icon: "trend-same.svg",
-      tooltip: "No readings from the last 48 hours yet. Run Record Player Counts once to turn them on",
+      tooltip: "No readings yet. Pinned and recent games are saved every 10 minutes once Record Player Counts is on",
       color: Color.SecondaryText,
     };
   const avg = recent.reduce((sum, [, c]) => sum + c, 0) / recent.length;

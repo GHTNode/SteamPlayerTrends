@@ -52,7 +52,27 @@
       "name": "pinned-games",
       "title": "Pinned Games",
       "description": "Live player counts of the games you pin",
-      "interval": "1m"
+      "interval": "1m",
+      "preferences": [
+        {
+          "name": "order",
+          "title": "Order",
+          "description": "Which 3 pinned games the widget shows, and in what order",
+          "type": "dropdown",
+          "required": false,
+          "default": "pinned",
+          "data": [
+            {
+              "title": "My Pin Order",
+              "value": "pinned"
+            },
+            {
+              "title": "Most Players First",
+              "value": "players"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

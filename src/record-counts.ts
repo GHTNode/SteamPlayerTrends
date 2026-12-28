@@ -1,5 +1,5 @@
 import { LocalStorage } from "@raycast/api";
-import { type History, playersUrl, type PlayersResponse, recordCount } from "./steam";
+import { fetchCount, type History, recordCount } from "./steam";
 
 // Runs in the background on the manifest interval: saves the current count of every pinned and recent game.
 export default async function RecordCounts() {
@@ -18,8 +18,7 @@ export default async function RecordCounts() {
   // allSettled: one game failing (offline, no stats) must not stop the others.
   await Promise.allSettled(
     [...ids].map(async (id) => {
-      const res = await fetch(playersUrl(id));
-      const count = res.ok ? ((await res.json()) as PlayersResponse).response.player_count : undefined;
+      const count = await fetchCount(id);
       if (count !== undefined) await recordCount(id, count);
     }),
   );
