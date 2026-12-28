@@ -10,7 +10,7 @@ A [Raycast](https://raycast.com) extension for macOS and Windows.
 
 </div>
 
-![The Pinned Games widget in Raycast, showing live player counts for three games](metadata/steam-player-trends-1.png)
+![The Pinned Games widget in Raycast, showing live player counts for three games](media/steam-player-trends-1.png)
 
 ## Features
 
@@ -26,7 +26,7 @@ A [Raycast](https://raycast.com) extension for macOS and Windows.
 2. Open **Steam Player Trends** and search for a game.
 3. Choose **Pin to Widget** in the actions menu to add the game to the **Pinned Games** widget.
 
-![Pinned games and recent searches with their player counts and trend arrows](metadata/steam-player-trends-2.png)
+![Pinned games and recent searches with their player counts and trend arrows](media/steam-player-trends-2.png)
 
 ## What the arrows mean
 
@@ -47,7 +47,7 @@ Pin as many games as you like, and use **Move Pin Higher** and **Move Pin Lower*
 - **My Pin Order**: the first 3 in your list
 - **Most Players First**: the 3 with the most players right now
 
-![The actions menu of a pinned game](metadata/steam-player-trends-3.png)
+![The actions menu of a pinned game](media/steam-player-trends-3.png)
 
 ## Development
 
