@@ -34,7 +34,7 @@
           "description": "Optional address of your own recorder, which saves counts while this computer is off. Setup is in .github/recorder of the extension's GitHub repository",
           "type": "password",
           "required": false,
-          "placeholder": "https://steam-recorder.yourname.workers.dev/yourpassword"
+          "placeholder": "https://steamplayertrends-recorder.yourname.workers.dev/yourpassword"
         }
       ]
     }
