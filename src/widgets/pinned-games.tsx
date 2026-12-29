@@ -60,6 +60,15 @@ const configureAction = (
   />
 );
 
+// Opens the graph view on this game. Enter on the card runs the card's first action, a click on a row the row's.
+const graphAction = (appid: number) => (
+  <Action
+    title="Show Player Graph"
+    icon={Icon.LineChart}
+    onAction={() => launchCommand({ name: "index", type: LaunchType.UserInitiated, context: { graphAppid: appid } })}
+  />
+);
+
 export default function PinnedGames() {
   const { data, isLoading, error, revalidate } = usePromise(loadPinnedGames);
 
@@ -81,6 +90,7 @@ export default function PinnedGames() {
       isLoading={isLoading}
       actions={
         <ActionPanel>
+          {data?.games[0] && graphAction(data.games[0].game.id)}
           {data?.games[0] && <Action.OpenInBrowser title="Open in SteamDB" url={steamDbUrl(data.games[0].game.id)} />}
           {error && <Action title="Try Again" icon={Icon.ArrowClockwise} onAction={revalidate} />}
           {configureAction}
@@ -105,6 +115,7 @@ export default function PinnedGames() {
           ]}
           actions={
             <ActionPanel>
+              {graphAction(game.id)}
               <Action.OpenInBrowser title="Open in SteamDB" url={steamDbUrl(game.id)} />
               {configureAction}
             </ActionPanel>

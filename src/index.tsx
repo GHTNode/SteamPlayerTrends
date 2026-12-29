@@ -1,12 +1,11 @@
-import { Action, ActionPanel, Color, Icon, Keyboard, List, LocalStorage } from "@raycast/api";
+import { Action, ActionPanel, environment, Icon, Keyboard, LaunchProps, List, LocalStorage } from "@raycast/api";
 import { showFailureToast, useFetch } from "@raycast/utils";
 import { useEffect, useState } from "react";
+import { playerGraph, Range } from "./player-graph";
 import {
   changeGames,
-  countTooltip,
   History,
   historyKey,
-  noCountTooltip,
   playersUrl,
   PlayersResponse,
   steamDbUrl,
@@ -34,7 +33,10 @@ function useStoredGames(key: string) {
 
 function GameItem({
   game,
+  icon,
   history,
+  range,
+  onToggleRange,
   isPinned,
   onTogglePin,
   onRemoveRecent,
@@ -42,7 +44,10 @@ function GameItem({
   onMoveDown,
 }: {
   game: StoreItem;
+  icon?: string;
   history?: History;
+  range: Range;
+  onToggleRange: () => void;
   isPinned: boolean;
   onTogglePin: () => void;
   onRemoveRecent?: () => void;
@@ -51,31 +56,29 @@ function GameItem({
 }) {
   const { data, isLoading } = useFetch<PlayersResponse>(
     playersUrl(game.id),
-    // Steam answers with an error for apps without player stats (DLC, soundtracks); the list shows "n/a" instead.
-    // The URL changes every minute; keeping the old count stops the rows from flashing to a spinner.
+    // Steam answers with an error for apps without player stats (DLC, soundtracks); the graph shows "n/a" instead.
+    // The URL changes every minute; keeping the old count stops the graph from flashing to a loading state.
     { onError: () => {}, keepPreviousData: true },
   );
   const count = data?.response?.player_count;
   const trend = trendAccessory(count, history);
+  const { markdown } = playerGraph(history ?? [], count, { range, appearance: environment.appearance, isLoading });
 
   return (
     <List.Item
       id={String(game.id)}
       title={game.name}
-      icon={game.tiny_image}
-      accessories={[
-        ...(trend ? [{ icon: trend.icon, tooltip: trend.tooltip }] : []),
-        count !== undefined
-          ? {
-              tag: { value: count.toLocaleString(), color: trend?.color ?? Color.Green },
-              tooltip: countTooltip(history),
-            }
-          : isLoading
-            ? { icon: Icon.CircleProgress, tooltip: "Loading" }
-            : { text: "n/a", tooltip: noCountTooltip },
-      ]}
+      icon={icon ? { source: icon, fallback: game.tiny_image } : game.tiny_image}
+      // The count is in the graph; the narrow list only has room for the arrow.
+      accessories={trend ? [{ icon: trend.icon, tooltip: trend.tooltip }] : []}
+      detail={<List.Item.Detail markdown={markdown} />}
       actions={
         <ActionPanel>
+          <Action
+            title={range === "48h" ? "Show Last 7 Days" : "Show Last 48 Hours"}
+            icon={Icon.LineChart}
+            onAction={onToggleRange}
+          />
           <Action.OpenInBrowser title="Open in SteamDB" url={steamDbUrl(game.id)} />
           <Action.OpenInBrowser title="Open Steam Store Page" url={`https://store.steampowered.com/app/${game.id}`} />
           {count !== undefined && <Action.CopyToClipboard title="Copy Player Count" content={String(count)} />}
@@ -116,20 +119,24 @@ function GameItem({
   );
 }
 
-export default function Command() {
+// Games on the left, the selected one's player graph on the right. The widget opens it on a game with `graphAppid`.
+export default function Command({ launchContext }: LaunchProps<{ launchContext?: { graphAppid?: number } }>) {
+  const [range, setRange] = useState<Range>("48h");
+  // Only for the first selection: cleared once made, so later renders can't pull the selection back to it.
+  const [startOn, setStartOn] = useState(launchContext?.graphAppid ? String(launchContext.graphAppid) : undefined);
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [recent, updateRecent, recentLoaded] = useStoredGames("recent-games");
   const [pinned, updatePinned, pinnedLoaded] = useStoredGames("pinned-games");
-  // Saved readings of every game (from Record Player Counts), read once for the 48h trend arrows.
+  // Saved readings and icons of every game, for the graphs and trend arrows; read again each minute for new readings.
   const [stored, setStored] = useState<Record<string, string>>();
+  const loadStored = () => LocalStorage.allItems<Record<string, string>>().then(setStored);
   useEffect(() => {
-    LocalStorage.allItems<Record<string, string>>().then(setStored);
+    loadStored();
   }, []);
-  // playersUrl changes every minute, but only a render picks that up, so an open list re-renders each minute.
-  const [, setMinute] = useState(0);
+  // playersUrl changes every minute, but only a render picks that up; loading the readings causes one.
   useEffect(() => {
-    const timer = setInterval(() => setMinute((n) => n + 1), 60_000);
+    const timer = setInterval(loadStored, 60_000);
     return () => clearInterval(timer);
   }, []);
   const isPinned = (game: StoreItem) => pinned.some((p) => p.id === game.id);
@@ -148,6 +155,9 @@ export default function Command() {
       key={game.id}
       game={game}
       history={stored?.[historyKey(game.id)] ? JSON.parse(stored[historyKey(game.id)]) : undefined}
+      icon={stored?.[`icon-${game.id}`]}
+      range={range}
+      onToggleRange={() => setRange(range === "48h" ? "7d" : "48h")}
       isPinned={isPinned(game)}
       onTogglePin={() =>
         updatePinned((list) =>
@@ -190,7 +200,12 @@ export default function Command() {
     <List
       isLoading={isLoading || !recentLoaded || !pinnedLoaded || !stored}
       onSearchTextChange={setQuery}
-      onSelectionChange={setSelectedId}
+      isShowingDetail
+      selectedItemId={stored && pinnedLoaded ? startOn : undefined}
+      onSelectionChange={(id) => {
+        setSelectedId(id);
+        if (id === startOn) setStartOn(undefined);
+      }}
       searchBarPlaceholder="Search Steam games..."
       throttle
     >

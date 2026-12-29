@@ -17,6 +17,7 @@ A [Raycast](https://raycast.com) extension for macOS and Windows.
 - **Live player counts** for any game on the Steam store
 - **Trend arrows** that compare each count with its last 48 hours
 - **Pinned Games widget** with 3 of your games, refreshed every minute while you can see it
+- **Player graph** of the last 48 hours or 7 days, with each game's peak time of day
 - **Recent searches** that are remembered for next time
 - **Quick links** to a game's SteamDB charts and Steam store page
 
@@ -38,7 +39,7 @@ A [Raycast](https://raycast.com) extension for macOS and Windows.
 |   ![Gold arrow up to a line](media/trend-peak.svg)    | Near or above the 48-hour peak          |
 | ![Dark red arrow down to a line](media/trend-low.svg) | Near or below the 48-hour low           |
 
-Hover over an arrow or a count for the exact numbers. The peak and low arrows need about 2 hours of readings first.
+Hover over an arrow for the exact numbers. The peak and low arrows need about 2 hours of readings first.
 
 ## Your pinned games
 
@@ -48,6 +49,14 @@ Pin as many games as you like, and use **Move Pin Higher** and **Move Pin Lower*
 - **Most Players First**: the 3 with the most players right now
 
 ![The actions menu of a pinned game](media/steam-player-trends-3.png)
+
+## The player graph
+
+Every game in **Steam Player Trends** shows its graph next to the list, and **Enter** on the widget opens it too. Use the up and down arrows to change the game, and **Enter** to switch between 48 hours and 7 days.
+
+The peak time of day is the 3 hours in a row with the most players on average. It needs readings from at least 12 different hours of the day, and is marked as an early guess until 3 days' worth are saved. It lights up when you open the graph during those hours.
+
+The graph only uses counts saved on your computer, so it has gaps where the computer was off or asleep. Counts are deleted after 7 days. To fill the gaps, you can set up your own free [cloud recorder](https://github.com/GHTNode/SteamPlayerTrends/tree/main/.github/recorder).
 
 ## License
 
