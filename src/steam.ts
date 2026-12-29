@@ -66,6 +66,12 @@ export async function communityIconUrl(appid: number): Promise<string | undefine
 export type History = [number, number][];
 export const historyKey = (appid: number) => `history-${appid}`;
 
+// A game's readings, or undefined when there are none or they can't be read.
+export const savedHistory = (appid: number) =>
+  LocalStorage.getItem<string>(historyKey(appid))
+    .then((saved) => (saved ? (JSON.parse(saved) as History) : undefined))
+    .catch(() => undefined);
+
 const last48h = (history: History | undefined) =>
   (history ?? []).filter(([time]) => time >= Date.now() - 48 * 3_600_000);
 const highest = (readings: History) => readings.reduce((a, b) => (b[1] > a[1] ? b : a));
@@ -134,10 +140,26 @@ export function trendAccessory(count: number | undefined, history: History | und
   };
 }
 
-// Count history per game as [time, count] pairs: the last 48 hours at one reading per 10 minutes.
+// Deletes every reading older than 7 days, the most the graph shows, also of games no longer pinned or recent.
+export async function deleteOldReadings() {
+  const stored = await LocalStorage.allItems<Record<string, string>>();
+  // allSettled: one unreadable history must not stop the rest, or the recording that follows.
+  await Promise.allSettled(
+    Object.keys(stored)
+      .filter((key) => key.startsWith("history-"))
+      .map(async (key) => {
+        const history: History = JSON.parse(stored[key]);
+        const kept = history.filter(([time]) => time >= Date.now() - 7 * 24 * 3_600_000);
+        if (kept.length === 0) await LocalStorage.removeItem(key);
+        else if (kept.length < history.length) await LocalStorage.setItem(key, JSON.stringify(kept));
+      }),
+  );
+}
+
+// Adds a reading to the game's history; Record Player Counts does this every 10 minutes.
 export async function recordCount(appid: number, count: number) {
   const key = historyKey(appid);
   const history: History = JSON.parse((await LocalStorage.getItem<string>(key)) ?? "[]");
   history.push([Date.now(), count]);
-  await LocalStorage.setItem(key, JSON.stringify(history.slice(-288)));
+  await LocalStorage.setItem(key, JSON.stringify(history));
 }

@@ -1,6 +1,7 @@
-import { Action, ActionPanel, Color, Icon, Keyboard, List, LocalStorage } from "@raycast/api";
+import { Action, ActionPanel, Color, Icon, Keyboard, LaunchProps, List, LocalStorage } from "@raycast/api";
 import { showFailureToast, useFetch } from "@raycast/utils";
 import { useEffect, useState } from "react";
+import { PlayerGraphs } from "./graph-view";
 import {
   changeGames,
   countTooltip,
@@ -116,7 +117,12 @@ function GameItem({
   );
 }
 
-export default function Command() {
+// The widget opens this command with a game to show the graph view instead of the search.
+export default function Command({ launchContext }: LaunchProps<{ launchContext?: { graphAppid?: number } }>) {
+  return launchContext?.graphAppid ? <PlayerGraphs appid={launchContext.graphAppid} /> : <SearchGames />;
+}
+
+function SearchGames() {
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [recent, updateRecent, recentLoaded] = useStoredGames("recent-games");
