@@ -70,7 +70,8 @@ export function playerGraph(
   const c = colors[appearance];
   const start = now - hoursIn[range] * HOUR;
   const readings = history.filter(([time]) => time >= start && time <= now);
-  if (count !== undefined) readings.push([now, count]);
+  // Without saved readings the live count alone is no graph; it's still shown above it.
+  if (count !== undefined && readings.length) readings.push([now, count]);
   const peak = peakHours(history);
   const isPeakNow = peak?.hours.includes(new Date(now).getHours()) ?? false;
 

@@ -15,8 +15,9 @@ import {
   communityIconUrl,
   countTooltip,
   fetchCount,
+  History,
+  historyKey,
   noCountTooltip,
-  savedHistory,
   steamDbUrl,
   StoreItem,
   trendAccessory,
@@ -28,7 +29,9 @@ async function loadGame(game: StoreItem) {
   const [count, icon, history] = await Promise.all([
     fetchCount(game.id).catch(() => undefined),
     communityIconUrl(game.id).catch(() => undefined),
-    savedHistory(game.id),
+    LocalStorage.getItem<string>(historyKey(game.id))
+      .then((saved) => (saved ? (JSON.parse(saved) as History) : undefined))
+      .catch(() => undefined),
   ]);
   return { game, count, icon, trend: trendAccessory(count, history), tooltip: countTooltip(history) };
 }

@@ -42,6 +42,12 @@ test("the peak belongs to the chosen range and includes the live count", () => {
   assert.match(draw(history(40), {}, 1234), /Peak in 48h<\/text><text[^>]*>1,234</);
 });
 
+test("a live count without saved readings is shown, but draws no graph", () => {
+  const picture = draw([], {}, 777);
+  assert.match(picture, />777</);
+  assert.match(picture, /No readings saved yet/);
+});
+
 test("the line breaks where readings are missing", () => {
   assert.equal(breaks(draw(history(48))), 1);
   assert.equal(breaks(draw(history(48).filter(([time]) => time < now - 20 * HOUR || time > now - 12 * HOUR))), 2);
