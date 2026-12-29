@@ -1,5 +1,6 @@
-import { environment, LaunchType, LocalStorage } from "@raycast/api";
+import { environment, getPreferenceValues, LaunchType, LocalStorage } from "@raycast/api";
 import { showFailureToast } from "@raycast/utils";
+import { syncCloudRecorder } from "./cloud-recorder";
 import { deleteOldReadings, fetchCount, recordCount } from "./steam";
 
 // Runs in the background on the manifest interval: saves the current count of every pinned and recent game.
@@ -20,4 +21,12 @@ export default async function RecordCounts() {
   // Only when run by hand: an offline computer would otherwise raise this every 10 minutes.
   if (failed.length && environment.launchType === LaunchType.UserInitiated)
     await showFailureToast(failed[0].reason, { title: `Couldn't save ${failed.length} of ${ids.size} games` });
+  const { cloudRecorder } = getPreferenceValues<Preferences.RecordCounts>();
+  if (!cloudRecorder) return;
+  try {
+    await syncCloudRecorder(cloudRecorder, [...ids]);
+  } catch (error) {
+    if (environment.launchType === LaunchType.UserInitiated)
+      await showFailureToast(error, { title: "Cloud recorder problem" });
+  }
 }

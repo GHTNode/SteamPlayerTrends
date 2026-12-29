@@ -8,6 +8,7 @@ const stub = `
 export const Color = { SecondaryText: "grey", Green: "green", Red: "red" };
 export const LaunchType = { UserInitiated: "userInitiated", Background: "background" };
 export const environment = { get launchType() { return globalThis.launchType; } };
+export const getPreferenceValues = () => globalThis.preferences ?? {};
 export const showFailureToast = async (error, { title }) => { globalThis.toasts.push(title + ": " + error.message); };
 export const LocalStorage = {
   allItems: async () => ({ ...globalThis.stored }),
@@ -19,5 +20,5 @@ registerHooks({
   resolve: (specifier, context, next) =>
     specifier.startsWith("@raycast/")
       ? { url: `data:text/javascript,${encodeURIComponent(stub)}`, shortCircuit: true }
-      : next(specifier === "./steam" ? "./steam.ts" : specifier, context),
+      : next(/^\.\/[\w-]+$/.test(specifier) ? `${specifier}.ts` : specifier, context),
 });

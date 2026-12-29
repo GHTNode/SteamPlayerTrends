@@ -26,7 +26,17 @@
       "subtitle": "Steam",
       "description": "Saves the player counts of pinned and recent games in the background",
       "mode": "no-view",
-      "interval": "10m"
+      "interval": "10m",
+      "preferences": [
+        {
+          "name": "cloudRecorder",
+          "title": "Cloud Recorder",
+          "description": "Optional address of your own recorder, which saves counts while this computer is off. Setup is in .github/recorder of the extension's GitHub repository",
+          "type": "password",
+          "required": false,
+          "placeholder": "https://steam-recorder.yourname.workers.dev/yourpassword"
+        }
+      ]
     }
   ],
   "dependencies": {

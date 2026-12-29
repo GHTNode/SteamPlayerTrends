@@ -10,3 +10,4 @@
 - Pressing Enter on the widget opens the graph of its first game
 - The graph shows each game's current, peak, low and average players and its peak time of day, which lights up during those hours
 - Record Player Counts saves pinned and recent games' counts every 10 minutes in the background and deletes them after 7 days
+- An optional cloud recorder you set up yourself fills in the counts from while your computer was off

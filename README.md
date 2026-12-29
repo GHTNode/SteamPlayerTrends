@@ -56,7 +56,7 @@ Every game in **Steam Player Trends** shows its graph next to the list, and **En
 
 The peak time of day is the 3 hours in a row with the most players on average. It needs readings from at least 12 different hours of the day, and is marked as an early guess until 3 days' worth are saved. It lights up when you open the graph during those hours.
 
-The graph only uses counts saved on your computer, so it has gaps where the computer was off or asleep. Counts are deleted after 7 days.
+The graph only uses counts saved on your computer, so it has gaps where the computer was off or asleep. Counts are deleted after 7 days. To fill the gaps, you can set up your own free [cloud recorder](https://github.com/GHTNode/SteamPlayerTrends/tree/main/.github/recorder).
 
 ## License
 
